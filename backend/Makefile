@@ -1,0 +1,54 @@
+.PHONY: api worker tidy
+
+# Optionally load docker-compose env vars (created via: cp .env.example .env)
+-include .env
+
+HTTP_PORT ?= 8080
+SHUTDOWN_TIMEOUT ?= 10s
+
+POSTGRES_HOST ?= localhost
+POSTGRES_PORT ?= 5432
+POSTGRES_DB ?= vod
+POSTGRES_USER ?= vod
+POSTGRES_PASSWORD ?= vod
+POSTGRES_DSN ?= postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)?sslmode=disable
+
+REDIS_ADDR ?= localhost:6379
+
+MINIO_ENDPOINT ?= localhost:9000
+MINIO_BUCKET ?= vod
+MINIO_USE_SSL ?= false
+
+# Use root creds by default (matches docker-compose env naming).
+MINIO_ACCESS_KEY ?= $(MINIO_ROOT_USER)
+MINIO_SECRET_KEY ?= $(MINIO_ROOT_PASSWORD)
+
+api:
+	SERVICE_NAME=api \
+	HTTP_PORT="$(HTTP_PORT)" \
+	SHUTDOWN_TIMEOUT="$(SHUTDOWN_TIMEOUT)" \
+	POSTGRES_DSN="$(POSTGRES_DSN)" \
+	REDIS_ADDR="$(REDIS_ADDR)" \
+	MINIO_ENDPOINT="$(MINIO_ENDPOINT)" \
+	MINIO_ACCESS_KEY="$(MINIO_ACCESS_KEY)" \
+	MINIO_SECRET_KEY="$(MINIO_SECRET_KEY)" \
+	MINIO_BUCKET="$(MINIO_BUCKET)" \
+	MINIO_USE_SSL="$(MINIO_USE_SSL)" \
+	go run ./cmd/api
+
+worker:
+	SERVICE_NAME=worker \
+	HTTP_PORT="$(HTTP_PORT)" \
+	SHUTDOWN_TIMEOUT="$(SHUTDOWN_TIMEOUT)" \
+	POSTGRES_DSN="$(POSTGRES_DSN)" \
+	REDIS_ADDR="$(REDIS_ADDR)" \
+	MINIO_ENDPOINT="$(MINIO_ENDPOINT)" \
+	MINIO_ACCESS_KEY="$(MINIO_ACCESS_KEY)" \
+	MINIO_SECRET_KEY="$(MINIO_SECRET_KEY)" \
+	MINIO_BUCKET="$(MINIO_BUCKET)" \
+	MINIO_USE_SSL="$(MINIO_USE_SSL)" \
+	go run ./cmd/worker
+
+tidy:
+	go mod tidy
+
